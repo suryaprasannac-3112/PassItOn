@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # PassItOn
 
 PassItOn is a campus resource-sharing platform. Students and faculty can discover learning materials, share resources, and coordinate textbook or equipment borrowing and exchanges.
@@ -85,3 +86,6 @@ In each terminal, press **Ctrl+C** to stop the process running there.
 - **Website dependencies or startup error:** Run `npm install` from the `frontend` folder, then retry `npm run dev`.
 - **Website cannot reach the application service:** Check that the backend terminal is still running, then refresh **http://localhost:5173**.
 - **Port already in use:** Stop the other local application using port `5173` or `8081`, then restart PassItOn.
+=======
+# PassItOn
+>>>>>>> dd3ad0b0d4f211a17800fab2ba5e14965cac49de
