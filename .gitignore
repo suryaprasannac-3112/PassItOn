@@ -1,0 +1,60 @@
+# Dependencies and build outputs
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+frontend/vite.config.js.timestamp-*.mjs
+backend/target/
+target/
+*.class
+coverage/
+
+# Uploaded user files & local databases
+backend/uploads/
+uploads/
+*.mv.db
+*.trace.db
+*.h2.db
+
+# Environment variables & local secrets
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+
+# Local Maven installation
+tools/apache-maven-3.9.9/
+tools/apache-maven-3.9.9-bin.zip
+
+# Local scratch & debug scripts
+/scratch_fix_db.js
+/scratch_test_flow.js
+/show-terminal-data.ps1
+
+# IDEs & Editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+.factorypath
+.vscode/
+
+# Logs & crash dumps
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+hs_err_pid*
+replay_pid*
+
+# OS files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini

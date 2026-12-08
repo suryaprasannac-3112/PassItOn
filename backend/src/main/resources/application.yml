@@ -1,0 +1,28 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: passiton-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:mysql}
+  sql:
+    init:
+      mode: never
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 30MB
+
+app:
+  jwt:
+    secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+    expiration-ms: 86400000
+  upload:
+    dir: ./uploads
+  campus:
+    allowed-domains: campus.edu,univ.ac.in,college.edu,student.campus.edu
+
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-1.5-flash}

@@ -1,0 +1,235 @@
+# 🎙️ PassItOn — Complete 4-Member Project Presentation Script
+
+> **Tone:** Casual, conversational, confident, and engaging.  
+> **Target Audience:** College professors, evaluators, project panel, or demo audience.  
+> **Format:** Divided across 4 members with smooth handoffs, visual cues, and folder breakdowns.
+
+---
+
+## 👥 Speaker Breakdown At A Glance
+
+| Speaker | Role / Section | Key Responsibilities |
+| :--- | :--- | :--- |
+| **Member 1** | **The Hook, Vision & Database Architecture** | The campus problem, what PassItOn solves, database design & schema breakdown. |
+| **Member 2** | **Backend Architecture & Core Engine** | Spring Boot overview, package-by-package tour (`config`, `security`, `model`, `repository`, `service`, `controller`). |
+| **Member 3** | **Frontend Architecture & User Experience** | React + Vite setup, Tailwind design system, folder tour (`api`, `context`, `components/common`, `pages`). |
+| **Member 4** | **Interactive Workflows, Special Features & Wrap-up** | OTP Handover state machine, AI Quizzes, Faculty/Admin Dashboards, Legal suite, and Q&A wrap-up. |
+
+---
+
+## 🎬 Section 1: Introduction, Problem Statement & Database Architecture
+**Speaker:** **Member 1**  
+**Estimated Time:** ~3 to 4 mins  
+**Screen / Slide to Show:** Project Home Page / Database ER Diagram (`schema-mysql.sql`)
+
+### 🗣️ Member 1's Script:
+
+"Hey everyone, thanks for having us today! 
+
+Let me kick things off with a simple question: Have you ever needed an expensive $120 textbook for just one semester, or a microcontroller like an Arduino for a two-week lab project? 
+
+In almost every college, students end up buying these brand new. Meanwhile, seniors have those exact textbooks and lab components gathering dust on their shelves. Sure, people try using WhatsApp groups or unofficial Discord servers, but they're chaotic. Notes get lost, people borrow hardware and 'forget' to give it back, and there's zero accountability.
+
+That’s why our team built **PassItOn** — an institutional, peer-to-peer campus resource sharing and learning platform. It allows students and faculty to share notes, exchange books, and borrow expensive lab gear with a token-verified mutual OTP system so nothing ever goes missing.
+
+Before my teammates dive into the backend and frontend code, let’s talk about the foundation that powers all of this: **Our Database Architecture**.
+
+### 🗄️ The Database Breakdown (`backend/src/main/resources/`)
+
+If you look into our `backend/src/main/resources/` folder, you’ll find our database configuration:
+- **`application.yml` & `application-mysql.yml`**: These hold our active environment profiles. We support both MySQL 8.0 for production and H2 in-memory for quick local dev testing.
+- **`schema-mysql.sql`**: This is where our full relational schema lives. We didn't just throw everything into one or two giant tables — we designed 16 specialized relational tables with strict foreign keys, cascade rules, and query indexes.
+
+Let me break down what’s actually stored in the database:
+
+1. **User Management & Trust Tables (`users`, `account_deletion_requests`)**:
+   - `users`: Stores member credentials, institutional emails, student roll numbers or faculty employee IDs, roles (`ROLE_STUDENT`, `ROLE_FACULTY`, `ROLE_ADMIN`), and a dynamic **Trust Score** that starts at 100.
+   - `account_deletion_requests`: Handles GDPR-style privacy requests if a graduating student wants their data wiped cleanly.
+
+2. **Resource Catalog Tables (`resource_items`, `resource_images`, `favorite_items`, `wishlist_items`)**:
+   - `resource_items`: The heart of the platform. Stores titles, course codes (like CS101), departments, category (Textbook, Notes, Lab Equipment), availability status, and whether it’s a free download, loan, swap, or sale.
+   - `resource_images`: Holds uploaded item photos with a primary thumbnail flag.
+   - `favorite_items` & `wishlist_items`: Let students bookmark lecture notes or track items they're hunting for.
+
+3. **Transaction & Verification Tables (`exchange_proposals`, `exchange_audit_logs`)**:
+   - `exchange_proposals`: Powers peer swaps and borrowing. It records the owner, proposer, meet-up location, due date, and generated 6-digit mutual OTP tokens.
+   - `exchange_audit_logs`: Keeps an immutable condition grade log before and after an item is borrowed (e.g. flagging any scratch or damage).
+
+4. **Community, AI & Governance Tables (`reviews`, `discussion_comments`, `notifications`, `reports`, `audit_logs`, `quiz_topics`, `quiz_question_items`)**:
+   - Ratings, threaded comments on lecture notes, and automated in-app notifications.
+   - Moderation reports for flagging inappropriate content or copyright breaches.
+   - And tables for our interactive quiz system where faculty and students curate course revision questions.
+
+So that’s our data foundation! Clean, relational, and fully indexed. Now, I’ll hand it over to **Member 2**, who will walk you through how our Spring Boot backend brings this data to life!"
+
+---
+
+## ⚙️ Section 2: Backend Architecture & Business Logic Engine
+**Speaker:** **Member 2**  
+**Estimated Time:** ~4 mins  
+**Screen / Slide to Show:** Backend directory tree in VS Code / Swagger UI (`http://localhost:8080/api`)
+
+### 🗣️ Member 2's Script:
+
+"Thanks, [Member 1]! 
+
+Now, let's step into the engine room: the **Backend**. 
+
+Our backend is built using **Java 21** and **Spring Boot 3.3.4**, powered by **Spring Data JPA** and **Spring Security 6**. We structured it following clean domain-driven layered architecture. 
+
+If you expand the `backend/src/main/java/com/passiton/` directory, you'll notice it's neatly modularized into 7 core packages. Let me give you a quick guided tour of what lives in each folder:
+
+### 📁 1. The `config/` Folder
+This is where our application bootstrap and global behaviors live:
+- **`SecurityConfig.java`**: Configures our stateless security filter chain, CORS policies for React, CSRF protection, and endpoint role permissions.
+- **`DatabaseInitializer.java`**: Seeds pre-populated campus data on startup — including ready-to-test accounts for a Student, Faculty member, and Admin, plus mock textbooks, notes, and quizzes so the app works straight out of the box.
+- **`GlobalExceptionHandler.java`**: Catches all runtime errors and validation failures, formatting them into clean, standardized JSON error messages for our frontend.
+
+### 📁 2. The `security/` Folder
+Security is huge for a campus platform. In this folder:
+- **`JwtUtils.java` & `AuthTokenFilter.java`**: Handle generating, parsing, and validating cryptographic JWT Bearer tokens on every HTTP request.
+- **`LoginRateLimiterService.java`**: Protects against brute-force password guessing by temporarily locking out suspicious IP bursts.
+- **`UserDetailsServiceImpl.java`**: Loads user authorities directly into the Spring Security Context.
+
+### 📁 3. The `model/` Folder
+This contains our JPA entity classes that map directly to the tables [Member 1] just walked you through. We also keep all our enumerations here — like `ItemCondition`, `ListingType`, `BorrowStatus`, and `Role`. This keeps our system strictly typed and eliminates magic strings.
+
+### 📁 4. The `dto/` (Data Transfer Objects) Folder
+We never expose raw database entities directly to our API. This folder holds lightweight request and response payloads with Jakarta Bean Validation annotations (like `@NotBlank`, `@Size`, `@Email`). It ensures bad data gets rejected at the front door before hitting our business logic.
+
+### 📁 5. The `repository/` Folder
+This houses our Spring Data JPA interfaces. 
+- You’ll find standard CRUD repositories for every entity.
+- But the star here is **`ResourceSpecification.java`**. It uses JPA Criteria Builder to allow dynamic multi-criteria filtering on the catalog — so students can filter by department, condition, course code, category, and search keywords simultaneously in a single efficient SQL query.
+
+### 📁 6. The `service/` Folder
+This is where the actual brain of PassItOn lives. Let me highlight a few key services:
+- **`BorrowStateMachineService.java` & `ExchangeService.java`**: Manage the state transitions for lending items. They handle generating secure 6-digit OTPs, verifying handovers, and updating due dates.
+- **`TrustScoreService.java`**: Adjusts student reputation scores automatically. Returning items on time in good condition boosts your trust score (+5), while late returns or damages decrease it.
+- **`ResourceService.java`**: Handles multipart file uploads (like PDFs and image attachments), saving them securely to the filesystem and managing dual verification (student uploads stay pending for review, while faculty uploads are auto-verified).
+- **`AIService.java` & `QuizTopicService.java`**: Power our study tool engine, generating interactive questions and active-recall flashcards for exam revision.
+
+### 📁 7. The `controller/` Folder
+Finally, we have our REST Controllers. They expose clean RESTful endpoints under `/api/...`:
+- `AuthController` for signup/login.
+- `ResourceController` for catalog CRUD & downloads.
+- `ExchangeController` & `BorrowController` for managing swap proposals and OTP checks.
+- Plus dedicated controllers for `Admin`, `Dashboard`, `Notifications`, and `Reviews`.
+
+That covers how the backend processes and protects data. Now, let’s see how users actually interact with all of this! Handing over to **Member 3** for the Frontend!"
+
+---
+
+## 🎨 Section 3: Frontend Architecture & User Experience
+**Speaker:** **Member 3**  
+**Estimated Time:** ~4 mins  
+**Screen / Slide to Show:** React Frontend in browser (`http://localhost:5173`) & `frontend/src` directory
+
+### 🗣️ Member 3's Script:
+
+"Thanks, [Member 2]! 
+
+Now let's talk about what the user actually sees and touches: the **Frontend**.
+
+We built the client using **React 18** bundled with **Vite** for blazing fast hot-module reloading, styled with **Tailwind CSS**, and decorated with **Lucide React** icons. A key priority for us was accessibility — we built the UI to conform to **WCAG 2.2 Level AA** standards with clear focus indicators, proper ARIA labels, and high contrast.
+
+Let me take you inside the `frontend/src/` folder to show you how it’s organized:
+
+### 📁 1. The `api/` Folder (`client.js`)
+Instead of scattering raw `fetch` calls across fifty different files, all API communication is centralized in `src/api/client.js`. 
+- It configures our base API URL (`http://localhost:8080/api`).
+- It has an automatic request interceptor that grabs the JWT token from `localStorage` and attaches the `Authorization: Bearer <token>` header to every outgoing request.
+- If a token expires or returns a 401 Unauthorized, it cleanly clears the session and routes the user back to login.
+
+### 📁 2. The `context/` Folder
+We use React Context to manage global state without the overkill of Redux:
+- **`AuthContext.jsx`**: Provides user authentication state, current role (`STUDENT`, `FACULTY`, `ADMIN`), login/logout methods, and profile info across every component in the tree.
+- **`CookieContext.jsx`**: Manages campus consent and cookie preferences, persisting user choices cleanly in local storage.
+
+### 📁 3. The `components/common/` Folder
+These are our reusable UI building blocks:
+- Custom, accessible primitives like `Button.jsx`, `Input.jsx`, `Select.jsx`, `Textarea.jsx`, and `Badge.jsx`.
+- **`Navbar.jsx` & `Footer.jsx`**: Our responsive navigation that dynamically adapts links based on whether you're logged in as a student, faculty member, or admin.
+- **`Modal.jsx`**: Accessible dialog wrapper with keyboard trap prevention (`Escape` to close) and backdrop blur.
+- **`CookieBanner.jsx`**: A modern compliance banner for privacy preferences.
+
+### 📁 4. The Feature Modals in `components/`
+When actions happen on the platform, we keep the user in their flow using specialized modals:
+- **`BorrowModal.jsx` & `ExchangeModal.jsx`**: For proposing an equipment loan or book trade.
+- **`HandoverOtpModal.jsx` & `ExchangeHandoverModal.jsx`**: Where lenders and borrowers enter mutual 6-digit OTP codes during a physical campus meetup.
+- **`CopyrightReportModal.jsx`**: For reporting copyrighted uploads directly to faculty.
+- **`AccountDeletionModal.jsx`**: For student account privacy requests.
+
+### 📁 5. The `pages/` Folder
+This is where our full page views live:
+- **`Home.jsx`**: The landing page with hero banners, quick stats, featured resources, and role callouts.
+- **`Catalog.jsx`**: Our search hub. Students can search in real time, filter by department (like Computer Science, Mechanical, Electrical), pick item condition, and toggle between free downloads, loans, or sales.
+- **`ResourceDetail.jsx`**: Shows item photos, uploader profile, trust score, reviews, download buttons for verified notes, and action buttons to borrow or exchange.
+- **`UploadResource.jsx`**: A streamlined form for listing new items. As [Member 2] mentioned, it handles file attachments and routes student submissions into a review queue while auto-approving faculty posts.
+- **`Login.jsx` & `Register.jsx`**: Clean forms with validation, role selectors, and demo credential quick-fill buttons for testing.
+
+Now that you've seen our frontend design and backend architecture, **Member 4** is going to demonstrate the end-to-end workflows: our physical OTP verification, role-based dashboards, and AI study tools!"
+
+---
+
+## 🚀 Section 4: Workflows, Dashboards, Special Features & Conclusion
+**Speaker:** **Member 4**  
+**Estimated Time:** ~4 mins  
+**Screen / Slide to Show:** Live Browser Demo (Borrow Flow / AI Study Tools / Admin & Faculty Dashboards)
+
+### 🗣️ Member 4's Script:
+
+"Thanks, [Member 3]! 
+
+Now, let's tie everything together by walking through the standout features that make PassItOn uniquely suited for a college campus.
+
+### 🤝 1. The Token-Verified Borrowing State Machine
+The biggest innovation in PassItOn is solving the 'lost or stolen campus item' problem. 
+
+In traditional platforms, lending is based on loose trust. In PassItOn, it’s governed by a deterministic state machine:
+1. When a borrower requests an Arduino kit, the status is **`REQUESTED`**.
+2. Once the lender approves, it moves to **`HANDOVER_PENDING`**, and the system automatically generates a **mutual 6-digit OTP**.
+3. When both students meet in person at the campus library, the lender asks the borrower for their OTP and enters it into the `HandoverOtpModal`. The moment it's verified, the status flips to **`BORROWED`**, and a due date is locked in.
+4. When it's time to return the item, the borrower clicks *Initiate Return*. The lender inspects the equipment, logs a condition audit note, and inputs the return OTP.
+5. The status becomes **`RETURNED`**, and the borrower gets an automatic **+5 Trust Score bonus**! If an item is returned damaged or kept overdue, the system docks trust points. Everyone on campus knows who is reliable.
+
+### 📊 2. Specialized Role-Based Dashboards
+Depending on who logs in, the platform morphs to fit their workflow:
+- **Student Dashboard (`Dashboard.jsx`)**: Shows active borrowed items, countdowns to return dates, incoming swap proposals, wishlist alerts, and their current Trust Score badge.
+- **Faculty Dashboard (`FacultyDashboard.jsx`)**: Faculty can review pending student uploads with one-click *Approve* or *Reject*, upload official course lecture materials with 'Faculty-Only' visibility, and review student quiz requests.
+- **Admin Dashboard (`AdminDashboard.jsx`)**: Campus admins have full governance. They can monitor moderation reports, view system-wide audit logs, manage user accounts, and resolve account deletion requests with full audit tracking.
+
+### 🧠 3. AI Study Tools & Revision Quizzes (`AIStudyTools.jsx`)
+We also built in an **AI Study Assistant**:
+- Students can browse curated quiz topics by course code (like Data Structures or Database Systems).
+- They can take interactive multiple-choice quizzes with active recall, instant score tallies, and detailed explanations for every correct answer.
+- If a topic isn't covered yet, students can click *Request Quiz Topic* (`RequestQuizTopicModal.jsx`). Faculty can then review the request and fulfill it with verified questions (`FulfillQuizTopicModal.jsx`).
+
+### ⚖️ 4. Campus Compliance & Legal Suite (`pages/legal/`)
+Lastly, we didn't use generic placeholder text for our policies. Under `src/pages/legal/`, we implemented 6 full compliance pages:
+- **Privacy Policy** with interactive consent management.
+- **Terms & Conditions** emphasizing fair use and safe campus handover locations.
+- **Cookie Policy** auditing local storage usage.
+- **Refund & P2P Policy** clarifying that PassItOn is a peer-to-peer sharing tool.
+- **Accessibility Statement** detailing our WCAG AA keyboard navigation and contrast ratios.
+- And **Contact Support** for campus inquiries.
+
+### 🎯 Wrap-Up & Conclusion
+To wrap up: PassItOn isn't just another CRUD app — it's an end-to-end, accountable campus ecosystem that combines:
+- A rock-solid **MySQL relational schema**,
+- A secure, stateless **Spring Boot 3 backend**,
+- An accessible, responsive **React frontend**, and
+- Real-world **physical security through OTP verification**.
+
+Thank you so much for your time! We’d now love to answer any questions you have or demonstrate any specific module in detail."
+
+---
+
+## 💡 Quick Tips For The Team During The Presentation
+1. **Passing the Mic:** Always use the verbal handoff cues at the end of each section (e.g., *"Now handing it over to Member 2 for the backend architecture..."*).
+2. **Visual Coordination:** The person operating the laptop should click on the matching folders in VS Code or navigate the browser as each member speaks.
+3. **If Evaluators Ask About Code:**
+   - Database / Tables $\rightarrow$ Point to `backend/src/main/resources/schema-mysql.sql`.
+   - Security / JWT $\rightarrow$ Point to `SecurityConfig.java` & `AuthTokenFilter.java`.
+   - OTP Logic $\rightarrow$ Point to `BorrowStateMachineService.java` & `ExchangeHandoverModal.jsx`.
+   - Upload Pipeline $\rightarrow$ Point to `ResourceService.java` & `UploadResource.jsx`.
